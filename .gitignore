@@ -1,0 +1,21 @@
+# macOS
+.DS_Store
+
+# R and RStudio
+.Rhistory
+.RData
+.Rproj.user/
+
+# Generated LaTeX files
+*.aux
+*.log
+*.bbl
+*.blg
+*.out
+*.toc
+*.synctex.gz
+report.tex
+report-concordance.tex
+
+# Generated figures
+figure/

@@ -1,0 +1,718 @@
+% !Rnw weave = knitr
+
+\documentclass[a4paper,11pt]{article}
+
+%% Encoding & language
+\usepackage[T1]{fontenc}
+\usepackage[english]{babel}
+
+%% Fonts
+\usepackage[default]{sourcesanspro}
+
+%% Math
+\usepackage{amsmath, amssymb}
+
+%% Tables & figures
+\usepackage{booktabs}
+\usepackage{makecell}
+\usepackage[font=sf, labelfont=bf, margin=1cm]{caption}
+\usepackage{placeins}
+\usepackage{float}
+
+%% Layout
+\usepackage[vmargin=3cm, hmargin=2.5cm]{geometry}
+\linespread{1.05}
+
+%% Colours
+\usepackage{xcolor}
+
+%% References & links
+\usepackage{natbib}
+\bibliographystyle{apalike}
+\usepackage{hyperref}
+
+\title{\textbf{Treatment Effect Heterogeneity in the
+ELAIA-2 Randomized Controlled Trial: A Statistical Reanalysis}}
+\author{\textbf{Elias Pfeifer}}
+\date{\today}
+
+\begin{document}
+
+\maketitle
+
+\begin{abstract}
+
+\textbf{Background:}
+The ELAIA-2 randomized controlled trial investigated
+whether automated medication-targeted alerts improved
+clinical outcomes in patients with acute kidney injury
+(AKI). This reanalysis investigates whether treatment
+effects differ according to baseline use of
+renin--angiotensin--aldosterone system inhibitors (RAASi).
+
+\textbf{Methods:}
+We analyzed data from 5,060 randomized patients.
+Treatment effects on progression to stage 2 AKI were
+estimated using hospital-stratified common odds ratios
+with 95\% confidence intervals. Treatment effect
+heterogeneity was assessed using hospital-adjusted
+logistic regression with an interaction term and a
+likelihood ratio test.
+
+\textbf{Results:}
+The estimated common odds ratios were 0.98
+(95\% CI: 0.81--1.18) in the full trial population,
+1.01 (95\% CI: 0.78--1.32) in the RAASi subgroup,
+and 0.94 (95\% CI: 0.72--1.22) in the non-RAASi subgroup.
+The estimated ratio of treatment odds ratios was 1.075
+(95\% CI: 0.740--1.562), with an interaction p-value
+of 0.7043.
+
+\textbf{Conclusion:}
+This exploratory reanalysis provided little evidence
+of treatment effect heterogeneity according to baseline
+RAASi use on the odds ratio scale. However, clinically
+relevant heterogeneity cannot be ruled out.
+
+\end{abstract}
+
+<<knitr-options, include=FALSE>>=
+
+library(knitr)
+library(ggplot2)
+library(dplyr)
+library(gtsummary)
+
+opts_chunk$set(
+    echo = FALSE,
+    message = FALSE,
+    warning = FALSE,
+    fig.align = "center",
+    out.width = "\\linewidth"
+)
+@
+
+\section{Introduction}
+
+Acute kidney injury (AKI) is a common complication among
+hospitalized patients and is associated with increased
+morbidity and mortality. The ELAIA-2 trial investigated
+whether automated electronic alerts targeting potentially
+harmful medications could improve clinical outcomes in
+patients with AKI. In this randomized controlled trial,
+5,060 hospitalized adults were assigned to either an
+intervention group receiving medication-targeted alerts
+or a control group receiving usual care. Although the
+intervention increased medication discontinuation rates,
+it did not significantly reduce the primary composite
+outcome of AKI progression, dialysis, or death within
+14 days \citep{Wilson2023}.
+
+The overall findings of the ELAIA-2 trial motivate further
+investigation of whether the effect of medication-targeted
+alerts differs across medication subgroups. In this
+exploratory reanalysis, we investigate whether the effect
+of medication-targeted alerts on progression to stage 2
+AKI differs between patients receiving and not receiving
+renin--angiotensin--aldosterone system inhibitors (RAASi)
+at randomization. In addition to estimating treatment
+effects within both subgroups, we formally assess treatment
+effect heterogeneity using logistic regression.
+
+\section{Methods}
+
+We analyzed publicly available data from the ELAIA-2
+randomized controlled trial \citep{Wilson2023,ELAIA2Data}. The primary outcome was a composite of AKI progression,
+dialysis, or death within 14 days. The secondary outcome
+was progression to stage 2 AKI.
+
+For the secondary outcome, we compared the alert group
+with the usual care group in the full trial population
+and in two subgroups defined by RAASi use at randomization.
+Patients receiving RAASi were identified by on\_acearb = 1
+and patients not receiving RAASi by on\_acearb = 0.
+Progression to stage 2 AKI was identified by progression2 = 1.
+Before conducting the statistical analysis, we performed
+automated data validation checks, including checks for
+missing values, duplicate patient identifiers, valid
+categorical encodings, and plausible age values.
+No missing values were identified among the variables
+included in the analysis.
+
+We summarized continuous variables using the mean and the
+25th and 75th percentiles and categorical variables using
+absolute frequencies and percentages. For proportions,
+we calculated 95\% confidence intervals using the Wilson
+score method \citep{wilson_probable_1927} without
+continuity correction.
+
+The confidence interval is given by
+
+\begin{equation}
+\frac{x + z_\gamma^2/2}{n + z_\gamma^2}
+\pm
+\frac{z_\gamma\sqrt{n}}{n + z_\gamma^2}
+\sqrt{\hat{\pi}(1-\hat{\pi}) + \frac{z_\gamma^2}{4n}},
+\label{eq:wilson}
+\end{equation}
+where $x$ is the number of observed events, $n$ is the
+sample size, $\hat{\pi}=x/n$ is the observed proportion,
+and $z_\gamma=\Phi^{-1}(0.975)$ for a 95\% confidence
+interval.
+
+We assessed the association between treatment assignment
+and each outcome using the Cochran--Mantel--Haenszel (CMH)
+test, stratified by hospital \citep{MantelHaenszel1959}. Treatment effects were
+quantified using estimated common odds ratios and their
+95\% confidence intervals. The corresponding p-values
+provided measures of evidence against the null hypothesis
+of a common odds ratio equal to one.
+
+To investigate treatment effect heterogeneity, we fitted
+a logistic regression model including treatment assignment,
+baseline RAASi use, their interaction, and hospital-specific
+fixed effects. Let $Y_i$ denote progression to stage 2 AKI
+for patient $i$, with $p_i = \Pr(Y_i = 1)$. The model is
+given by
+
+\begin{equation}
+\log\left(\frac{p_i}{1-p_i}\right)
+=
+\beta_0 + \beta_1 A_i + \beta_2 R_i
++ \beta_3 A_i R_i
++ \sum_{j=2}^{4}\gamma_j \mathbf{1}_{\{H_i=j\}},
+\label{eq:logistic}
+\end{equation}
+
+where $A_i$ denotes treatment assignment, $R_i$ indicates
+RAASi use at randomization, and $H_i$ denotes the hospital.
+Hospital 1 serves as the reference category.
+
+The treatment odds ratio is $\exp(\beta_1)$ among patients
+not receiving RAASi and $\exp(\beta_1+\beta_3)$ among
+patients receiving RAASi. Consequently, $\exp(\beta_3)$
+represents the ratio of the two treatment odds ratios.
+
+We assessed treatment effect heterogeneity using a formal
+interaction test \citep{AltmanBland2003} with the following
+hypotheses:
+\[
+H_0: \beta_3 = 0
+\qquad \text{against} \qquad
+H_1: \beta_3 \neq 0.
+\]
+
+A likelihood ratio test was used to compare the model
+in Equation~\ref{eq:logistic} with a reduced model
+excluding the interaction term. Under the null hypothesis,
+the test statistic is asymptotically chi-squared distributed
+with one degree of freedom. A 95\% Wald confidence interval
+was calculated for the ratio of treatment odds ratios.
+
+\section{Results}
+
+<<data-preparation, include=FALSE>>=
+# Import original trial data
+data <- read.csv("data/elaia2.csv")
+
+# Variables required for the analysis
+analysis_vars <- c(
+  "id", "alert", "hospital", "age", "sex",
+  "admit_medical", "icu_at_rand",
+  "composite_outcome", "progression2", "on_acearb"
+)
+
+# Binary variables
+binary_vars <- c(
+  "alert", "sex", "admit_medical", "icu_at_rand",
+  "composite_outcome", "progression2", "on_acearb"
+)
+
+# Data validation
+stopifnot(
+  nrow(data) == 5060,
+  all(analysis_vars %in% names(data)),
+  !anyNA(data[, analysis_vars]),
+  anyDuplicated(data$id) == 0,
+  all(data$hospital %in% 1:4),
+  all(data$age >= 18 & data$age <= 90)
+)
+
+stopifnot(
+  all(sapply(data[, binary_vars], function(x) {
+    all(x %in% c(0, 1))
+  }))
+)
+
+# Patient counts
+n_total <- nrow(data)
+n_control <- sum(data$alert == 0)
+n_intervention <- sum(data$alert == 1)
+@
+
+\subsection{Patient characteristics}
+
+The ELAIA-2 trial included \Sexpr{n_total} patients,
+of whom \Sexpr{n_intervention} were assigned to the
+alert group and \Sexpr{n_control} to the usual care group.
+
+The distribution of patient age across the two study
+groups is shown in Figure~\ref{fig:age-distribution}.
+
+<<age-distribution, fig.cap="Distribution of patient age by treatment group.", fig.width=8, fig.height=4, fig.pos="H">>=
+data$group <- factor(
+  data$alert,
+  levels = c(0, 1),
+  labels = c("Usual Care", "Alert")
+)
+
+ggplot(data, aes(x = age)) +
+  geom_histogram(
+    binwidth = 5,
+    fill = "#0072B2",
+    color = "white"
+  ) +
+  facet_wrap(~ group) +
+  labs(
+    x = "Age (years)",
+    y = "Number of patients"
+  ) +
+  theme_minimal()
+@
+
+Baseline patient characteristics
+were similar across the alert and usual care groups.
+Table~\ref{tab:treat-group} summarizes patient age, sex,
+medical admission status, and intensive care unit status
+at randomization.
+
+
+<<treat-group, results='asis'>>=
+table1_data <- data |>
+  select(group, age, sex, admit_medical, icu_at_rand)
+
+table1_data %>%
+  tbl_summary(
+    by = group,
+    include = c(age, sex, admit_medical, icu_at_rand),
+    statistic = list(
+      all_continuous() ~ "{mean}, ({p25}, {p75})"
+    ),
+    label = list(
+      age ~ "Age (years)",
+      sex ~ "Female sex",
+      admit_medical ~ "Medical admission",
+      icu_at_rand ~ "ICU at randomization"
+    )
+  ) %>%
+  as_kable_extra(
+    format = "latex",
+    booktabs = TRUE,
+    caption = "Baseline patient characteristics by treatment group.",
+    label = "treat-group"
+  ) %>% 
+  kableExtra::kable_styling(latex_options = "HOLD_position")
+@
+
+\FloatBarrier
+\subsection{Primary analysis}
+
+<<primary-analysis>>=
+prop_usual_care <- mean(
+  data$composite_outcome[data$alert == 0] == 1,
+  na.rm = TRUE
+)
+
+prop_alert <- mean(
+  data$composite_outcome[data$alert == 1] == 1,
+  na.rm = TRUE
+)
+
+cmh <- mantelhaen.test(
+  data$alert,
+  data$composite_outcome,
+  data$hospital
+)
+@
+
+The proportion of patients experiencing
+the primary composite outcome was
+\Sexpr{sprintf("%.2f", 100 * prop_usual_care)}\%
+in the usual care group and
+\Sexpr{sprintf("%.2f", 100 * prop_alert)}\%
+in the alert group. The estimated common odds ratio
+for the alert group relative to the usual care group
+was \Sexpr{round(cmh$estimate, 2)}
+(95\% CI: \Sexpr{round(cmh$conf.int[1], 2)}--
+\Sexpr{round(cmh$conf.int[2], 2)};
+$p = \Sexpr{signif(cmh$p.value, 3)}$).
+The p-value provides weak evidence against the null
+hypothesis of a common odds ratio equal to one.
+
+
+\subsection{Secondary analysis}
+
+
+<<secondary-analysis>>=
+# Create medication subgroups
+raasi_data <- subset(data, on_acearb == 1)
+non_raasi_data <- subset(data, on_acearb == 0)
+
+# Usual Care (Full population)
+usual_full <- subset(data, alert == 0)
+
+ci_usual_full <- prop.test(
+  sum(usual_full$progression2 == 1),
+  nrow(usual_full),
+  correct = FALSE
+)
+
+# Alert (Full population)
+alert_full <- subset(data, alert == 1)
+
+ci_alert_full <- prop.test(
+  sum(alert_full$progression2 == 1),
+  nrow(alert_full),
+  correct = FALSE
+)
+
+# Usual Care (RAASi)
+usual_raasi <- subset(raasi_data, alert == 0)
+
+ci_usual_raasi <- prop.test(
+  sum(usual_raasi$progression2 == 1),
+  nrow(usual_raasi),
+  correct = FALSE
+)
+
+# Alert (RAASi)
+alert_raasi <- subset(raasi_data, alert == 1)
+
+ci_alert_raasi <- prop.test(
+  sum(alert_raasi$progression2 == 1),
+  nrow(alert_raasi),
+  correct = FALSE
+)
+
+# Usual Care (Non-RAASi)
+usual_non_raasi <- subset(non_raasi_data, alert == 0)
+
+ci_usual_non_raasi <- prop.test(
+  sum(usual_non_raasi$progression2 == 1),
+  nrow(usual_non_raasi),
+  correct = FALSE
+)
+
+# Alert (Non-RAASi)
+alert_non_raasi <- subset(non_raasi_data, alert == 1)
+
+ci_alert_non_raasi <- prop.test(
+  sum(alert_non_raasi$progression2 == 1),
+  nrow(alert_non_raasi),
+  correct = FALSE
+)
+
+# CMH test (Full population)
+cmh_full <- mantelhaen.test(
+  data$alert,
+  data$progression2,
+  data$hospital
+)
+
+# CMH test (RAASi)
+cmh_raasi <- mantelhaen.test(
+  raasi_data$alert,
+  raasi_data$progression2,
+  raasi_data$hospital
+)
+
+# CMH test (Non-RAASi)
+cmh_non_raasi <- mantelhaen.test(
+  non_raasi_data$alert,
+  non_raasi_data$progression2,
+  non_raasi_data$hospital
+)
+@
+
+
+<<interaction-analysis>>=
+# Logistic regression without interaction
+model_reduced <- glm(
+  progression2 ~ alert + on_acearb + factor(hospital),
+  family = binomial(link = "logit"),
+  data = data
+)
+
+# Logistic regression with interaction
+model_full <- glm(
+  progression2 ~ alert * on_acearb + factor(hospital),
+  family = binomial(link = "logit"),
+  data = data
+)
+
+# Likelihood ratio test
+interaction_test <- anova(
+  model_reduced,
+  model_full,
+  test = "LRT"
+)
+
+# Extract interaction p-value
+p_interaction <- interaction_test[2, "Pr(>Chi)"]
+
+# Estimated interaction odds ratio
+interaction_or <- exp(
+  coef(model_full)["alert:on_acearb"]
+)
+
+# Wald confidence interval for the interaction
+interaction_ci <- exp(
+  confint.default(model_full)["alert:on_acearb", ]
+)
+@
+
+In the full trial population, the proportion of patients
+progressing to stage 2 AKI was
+\Sexpr{sprintf("%.2f", 100 * ci_usual_full$estimate)}\%
+in the usual care group and
+\Sexpr{sprintf("%.2f", 100 * ci_alert_full$estimate)}\%
+in the alert group. The estimated common odds ratio
+for the alert group relative to the usual care group
+was \Sexpr{round(cmh_full$estimate, 2)}
+(95\% CI: \Sexpr{round(cmh_full$conf.int[1], 2)}--
+\Sexpr{round(cmh_full$conf.int[2], 2)};
+$p = \Sexpr{signif(cmh_full$p.value, 3)}$).
+
+Within the RAASi subgroup, the corresponding proportions
+were \Sexpr{sprintf("%.2f", 100 * ci_usual_raasi$estimate)}\%
+in the usual care group and
+\Sexpr{sprintf("%.2f", 100 * ci_alert_raasi$estimate)}\%
+in the alert group. The estimated common odds ratio
+was \Sexpr{round(cmh_raasi$estimate, 2)}
+(95\% CI: \Sexpr{round(cmh_raasi$conf.int[1], 2)}--
+\Sexpr{round(cmh_raasi$conf.int[2], 2)};
+$p = \Sexpr{signif(cmh_raasi$p.value, 3)}$).
+
+Within the non-RAASi subgroup, the proportion of patients
+progressing to stage 2 AKI was
+\Sexpr{sprintf("%.2f", 100 * ci_usual_non_raasi$estimate)}\%
+in the usual care group and
+\Sexpr{sprintf("%.2f", 100 * ci_alert_non_raasi$estimate)}\%
+in the alert group. The estimated common odds ratio was
+\Sexpr{round(cmh_non_raasi$estimate, 2)}
+(95\% CI: \Sexpr{round(cmh_non_raasi$conf.int[1], 2)}--
+\Sexpr{round(cmh_non_raasi$conf.int[2], 2)};
+$p = \Sexpr{signif(cmh_non_raasi$p.value, 3)}$).
+
+<<secondary, results='asis'>>=
+results <- data.frame(
+  Population = c(
+    "Full population", "Full population",
+    "RAASi subgroup", "RAASi subgroup",
+    "Non-RAASi subgroup", "Non-RAASi subgroup"
+  ),
+  Group = c(
+    "Usual Care", "Alert",
+    "Usual Care", "Alert",
+    "Usual Care", "Alert"
+  ),
+  Proportion = c(
+    ci_usual_full$estimate,
+    ci_alert_full$estimate,
+    ci_usual_raasi$estimate,
+    ci_alert_raasi$estimate,
+    ci_usual_non_raasi$estimate,
+    ci_alert_non_raasi$estimate
+  ),
+  Lower = c(
+    ci_usual_full$conf.int[1],
+    ci_alert_full$conf.int[1],
+    ci_usual_raasi$conf.int[1],
+    ci_alert_raasi$conf.int[1],
+    ci_usual_non_raasi$conf.int[1],
+    ci_alert_non_raasi$conf.int[1]
+  ),
+  Upper = c(
+    ci_usual_full$conf.int[2],
+    ci_alert_full$conf.int[2],
+    ci_usual_raasi$conf.int[2],
+    ci_alert_raasi$conf.int[2],
+    ci_usual_non_raasi$conf.int[2],
+    ci_alert_non_raasi$conf.int[2]
+  )
+)
+
+# Set population order
+results$Population <- factor(
+  results$Population,
+  levels = c(
+    "Full population",
+    "RAASi subgroup",
+    "Non-RAASi subgroup"
+  )
+)
+
+# Set treatment group order
+results$Group <- factor(
+  results$Group,
+  levels = c("Usual Care", "Alert")
+)
+
+# Convert to percentages
+results[, c("Proportion", "Lower", "Upper")] <-
+  round(results[, c("Proportion", "Lower", "Upper")] * 100, 2)
+
+knitr::kable(
+  results,
+  format = "latex",
+  booktabs = TRUE,
+  caption = "Proportion of patients progressing to stage 2 AKI (with 95\\% CI)",
+  label = "secondary",
+  col.names = c(
+    "Population",
+    "Group",
+    "Proportion (%)",
+    "Lower 95% CI (%)",
+    "Upper 95% CI (%)"
+  )
+) %>%
+  kableExtra::kable_styling(latex_options = "HOLD_position")
+@
+
+
+<<forest-plot, fig.cap="Hospital-stratified common odds ratios for progression to stage 2 AKI. Horizontal lines represent 95\\% confidence intervals.", fig.width=8, fig.height=4, fig.pos="H">>=
+# Collect CMH estimates and confidence intervals
+forest_data <- data.frame(
+  Population = c(
+    "Full population",
+    "RAASi subgroup",
+    "Non-RAASi subgroup"
+  ),
+  OR = c(
+    cmh_full$estimate,
+    cmh_raasi$estimate,
+    cmh_non_raasi$estimate
+  ),
+  Lower = c(
+    cmh_full$conf.int[1],
+    cmh_raasi$conf.int[1],
+    cmh_non_raasi$conf.int[1]
+  ),
+  Upper = c(
+    cmh_full$conf.int[2],
+    cmh_raasi$conf.int[2],
+    cmh_non_raasi$conf.int[2]
+  )
+)
+
+# Set population order
+forest_data$Population <- factor(
+  forest_data$Population,
+  levels = c(
+    "Non-RAASi subgroup",
+    "RAASi subgroup",
+    "Full population"
+  )
+)
+
+# Forest plot
+ggplot(forest_data, aes(x = OR, y = Population)) +
+  geom_vline(
+    xintercept = 1,
+    linetype = "dashed",
+    colour = "grey50"
+  ) +
+  geom_errorbar(
+    aes(xmin = Lower, xmax = Upper),
+    orientation = "y",
+    width = 0.15,
+    colour = "#0072B2"
+  ) +
+  geom_point(
+    size = 3,
+    colour = "#0072B2"
+  ) +
+  scale_x_log10(
+    breaks = c(0.6, 0.8, 1, 1.2, 1.5)
+  ) +
+  labs(
+    x = "Common odds ratio (log scale)",
+    y = NULL,
+    subtitle = paste0(
+      "Likelihood ratio interaction test: p = ",
+      sprintf("%.3f", p_interaction)
+    )
+  ) +
+  theme_minimal() +
+  theme(
+    panel.grid.major.y = element_blank(),
+    panel.grid.minor = element_blank()
+  )
+@
+
+Table~\ref{tab:secondary} summarizes the observed
+proportions and their 95\% confidence intervals.
+Figure~\ref{fig:forest-plot} presents the estimated
+hospital-stratified common odds ratios and their
+95\% confidence intervals for the full trial population
+and both medication subgroups.
+
+\subsection{Treatment effect heterogeneity}
+
+The estimated ratio of treatment odds ratios from the
+logistic regression model was
+\Sexpr{sprintf("%.3f", interaction_or)}
+(95\% CI: \Sexpr{sprintf("%.3f", interaction_ci[1])}--
+\Sexpr{sprintf("%.3f", interaction_ci[2])}).
+
+The likelihood ratio test yielded a test statistic of
+\Sexpr{sprintf("%.3f", interaction_test[2, "Deviance"])}
+with one degree of freedom
+($p = \Sexpr{sprintf("%.4f", p_interaction)}$).
+These results provided little evidence that the treatment
+effect on progression to stage 2 AKI differed between
+patients receiving and not receiving RAASi at randomization
+on the odds ratio scale.
+
+\FloatBarrier
+\section{Discussion}
+
+The secondary analysis provided little evidence that
+medication-targeted alerts affected progression to stage 2
+AKI in the full trial population or in either medication
+subgroup. These findings are consistent with the overall
+findings of the ELAIA-2 trial, which did not establish
+a beneficial effect of the intervention on the primary
+composite outcome \citep{Wilson2023}.
+
+Although the estimated treatment odds ratios were in
+opposite directions in the RAASi and non-RAASi subgroups,
+both estimates were close to one. The formal interaction
+test provided little evidence that baseline RAASi use
+modified the treatment effect on the odds ratio scale.
+
+Several limitations should be considered when interpreting
+these findings. First, the subgroup and interaction
+analyses were exploratory and should therefore be
+interpreted with caution \citep{Sun2010}. Second, the smaller sample
+sizes within the medication subgroups resulted in greater
+uncertainty about the estimated treatment effects.
+Furthermore, the relatively wide confidence interval
+for the interaction estimate indicates that potentially
+meaningful treatment effect heterogeneity cannot be ruled
+out. Finally, the interaction was assessed on the odds
+ratio scale, and the findings do not necessarily imply
+an absence of heterogeneity on other effect scales.
+
+In conclusion, this reanalysis provided little evidence
+that the effect of medication-targeted alerts on
+progression to stage 2 AKI differed according to RAASi
+use at randomization. Further research would be required
+to establish whether clinically relevant treatment effect
+heterogeneity exists.
+
+
+\FloatBarrier
+\bibliography{references}
+
+\end{document}
